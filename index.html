@@ -1,0 +1,623 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tic Tac Toe Game</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    padding: 20px;
+}
+
+.container {
+    background: white;
+    width: 100%;
+    max-width: 430px;
+    padding: 30px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 10px 30px #0003;
+}
+
+h1 {
+    color: #5945a5;
+}
+
+.screen {
+    display: none;
+}
+
+.screen.active {
+    display: block;
+}
+
+button {
+    background: #6654c8;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 9px;
+    margin: 6px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:hover {
+    background: #49369f;
+}
+
+.secondary {
+    background: #e9e5fa;
+    color: #49369f;
+}
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 9px 0;
+    border: 1px solid #ccc;
+    border-radius: 9px;
+    font-size: 15px;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 9px;
+    max-width: 300px;
+    margin: 20px auto;
+}
+
+.cell {
+    height: 90px;
+    background: #eeeaff;
+    border-radius: 10px;
+    font-size: 45px;
+    font-weight: bold;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+    color: #5945a5;
+}
+
+.status {
+    font-weight: bold;
+    margin: 15px;
+}
+
+.scores {
+    display: flex;
+    justify-content: space-around;
+    background: #f5f2ff;
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.error {
+    color: red;
+    font-size: 14px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HALAMAN AWAL -->
+    <section id="startScreen" class="screen active">
+
+        <h1>⭕ Tic Tac Toe ❌</h1>
+
+        <p>Selamat datang di permainan Tic Tac Toe!</p>
+
+        <button onclick="startGame('pvp')">
+            2 Pemain
+        </button>
+
+        <button onclick="startGame('cpu')">
+            Lawan Komputer
+        </button>
+
+    </section>
+
+
+    <!-- HALAMAN GAME -->
+    <section id="gameScreen" class="screen">
+
+        <h1>Tic Tac Toe</h1>
+
+        <p id="modeLabel"></p>
+
+        <div class="scores">
+
+            <div>
+                <b>Pemain X</b>
+                <p id="scoreX">0</p>
+            </div>
+
+            <div>
+                <b>Seri</b>
+                <p id="scoreDraw">0</p>
+            </div>
+
+            <div>
+                <b id="oLabel">Pemain O</b>
+                <p id="scoreO">0</p>
+            </div>
+
+        </div>
+
+        <div class="status" id="status">
+            Giliran X
+        </div>
+
+        <div class="board">
+
+            <div class="cell" data-i="0"></div>
+            <div class="cell" data-i="1"></div>
+            <div class="cell" data-i="2"></div>
+            <div class="cell" data-i="3"></div>
+            <div class="cell" data-i="4"></div>
+            <div class="cell" data-i="5"></div>
+            <div class="cell" data-i="6"></div>
+            <div class="cell" data-i="7"></div>
+            <div class="cell" data-i="8"></div>
+
+        </div>
+
+        <button onclick="newRound()">
+            Permainan Baru
+        </button>
+
+        <button class="secondary" onclick="backToStart()">
+            Ganti Mode
+        </button>
+
+    </section>
+
+
+    <!-- HALAMAN LOGIN -->
+    <section id="loginScreen" class="screen">
+
+        <h1>Login Pemain</h1>
+
+        <p>
+            Permainan selesai! Silakan login untuk menyimpan hasil.
+        </p>
+
+        <form id="loginForm">
+
+            <input
+                type="text"
+                id="username"
+                placeholder="Masukkan Username"
+                required
+            >
+
+            <input
+                type="password"
+                id="password"
+                placeholder="Masukkan Password"
+                required
+            >
+
+            <button type="submit">
+                Login
+            </button>
+
+        </form>
+
+        <p class="error" id="loginError"></p>
+
+    </section>
+
+
+    <!-- HALAMAN HASIL -->
+    <section id="resultScreen" class="screen">
+
+        <h1>Login Berhasil!</h1>
+
+        <p id="savedMessage"></p>
+
+        <h3>Hasil Permainan</h3>
+
+        <p id="resultDetail"></p>
+
+        <button onclick="playAgain()">
+            Main Lagi
+        </button>
+
+    </section>
+
+</div>
+
+
+<script>
+
+const screens = [
+    "startScreen",
+    "gameScreen",
+    "loginScreen",
+    "resultScreen"
+];
+
+let board = ["","","","","","","","",""];
+
+let current = "X";
+let mode = "pvp";
+let finished = false;
+let pendingResult = "";
+
+let scores = {
+    X: 0,
+    O: 0,
+    draw: 0
+};
+
+const winLines = [
+    [0,1,2],
+    [3,4,5],
+    [6,7,8],
+    [0,3,6],
+    [1,4,7],
+    [2,5,8],
+    [0,4,8],
+    [2,4,6]
+];
+
+const cells = document.querySelectorAll(".cell");
+
+
+// PINDAH HALAMAN
+function showScreen(id) {
+
+    screens.forEach(screen => {
+        document.getElementById(screen)
+        .classList.remove("active");
+    });
+
+    document.getElementById(id)
+    .classList.add("active");
+
+}
+
+
+// MEMULAI GAME
+function startGame(selectedMode) {
+
+    mode = selectedMode;
+
+    document.getElementById("modeLabel").textContent =
+        mode === "pvp"
+        ? "Mode: 2 Pemain"
+        : "Mode: Lawan Komputer";
+
+    document.getElementById("oLabel").textContent =
+        mode === "pvp"
+        ? "Pemain O"
+        : "Komputer";
+
+    showScreen("gameScreen");
+
+    newRound();
+
+}
+
+
+// PERMAINAN BARU
+function newRound() {
+
+    board = ["","","","","","","","",""];
+
+    current = "X";
+
+    finished = false;
+
+    drawBoard();
+
+}
+
+
+// TAMPILKAN PAPAN
+function drawBoard() {
+
+    cells.forEach((cell, index) => {
+        cell.textContent = board[index];
+    });
+
+    document.getElementById("status").textContent =
+        "Giliran " + current;
+
+}
+
+
+// CEK PEMENANG
+function winner() {
+
+    for (let line of winLines) {
+
+        let [a,b,c] = line;
+
+        if (
+            board[a] &&
+            board[a] === board[b] &&
+            board[a] === board[c]
+        ) {
+            return board[a];
+        }
+
+    }
+
+    if (board.every(cell => cell !== "")) {
+        return "draw";
+    }
+
+    return null;
+
+}
+
+
+// AKHIR PERMAINAN
+function endRound(result) {
+
+    finished = true;
+
+    pendingResult = result;
+
+    if (result === "draw") {
+
+        scores.draw++;
+
+        document.getElementById("status").textContent =
+            "Permainan Seri!";
+
+    } else {
+
+        scores[result]++;
+
+        document.getElementById("status").textContent =
+            "Pemain " + result + " Menang!";
+
+    }
+
+    document.getElementById("scoreX").textContent = scores.X;
+    document.getElementById("scoreO").textContent = scores.O;
+    document.getElementById("scoreDraw").textContent = scores.draw;
+
+    setTimeout(() => {
+
+        document.getElementById("loginForm").reset();
+
+        document.getElementById("loginError").textContent = "";
+
+        showScreen("loginScreen");
+
+    }, 700);
+
+}
+
+
+// LANGKAH KOMPUTER
+function computerMove() {
+
+    let empty = board
+        .map((value,index) => value === "" ? index : null)
+        .filter(index => index !== null);
+
+    // Mencari langkah menang atau memblokir lawan
+    for (let mark of ["O","X"]) {
+
+        for (let index of empty) {
+
+            let copy = [...board];
+
+            copy[index] = mark;
+
+            for (let line of winLines) {
+
+                let [a,b,c] = line;
+
+                if (
+                    copy[a] &&
+                    copy[a] === copy[b] &&
+                    copy[a] === copy[c] &&
+                    copy[a] === mark
+                ) {
+                    return index;
+                }
+
+            }
+
+        }
+
+    }
+
+    // Mengambil bagian tengah
+    if (board[4] === "") return 4;
+
+    // Mengambil sudut
+    let corners = [0,2,6,8]
+        .filter(index => board[index] === "");
+
+    if (corners.length > 0) {
+        return corners[Math.floor(Math.random() * corners.length)];
+    }
+
+    return empty[Math.floor(Math.random() * empty.length)];
+
+}
+
+
+// LANGKAH PEMAIN
+function playMove(index) {
+
+    if (finished || board[index] !== "") return;
+
+    board[index] = current;
+
+    drawBoard();
+
+    let result = winner();
+
+    if (result) {
+
+        endRound(result);
+
+        return;
+
+    }
+
+    // Jika melawan komputer
+    if (mode === "cpu" && current === "X") {
+
+        current = "O";
+
+        drawBoard();
+
+        setTimeout(() => {
+
+            if (finished) return;
+
+            let move = computerMove();
+
+            board[move] = "O";
+
+            drawBoard();
+
+            let result = winner();
+
+            if (result) {
+
+                endRound(result);
+
+            } else {
+
+                current = "X";
+
+                drawBoard();
+
+            }
+
+        }, 400);
+
+    } else {
+
+        current = current === "X" ? "O" : "X";
+
+        drawBoard();
+
+    }
+
+}
+
+
+// KLIK KOTAK
+cells.forEach(cell => {
+
+    cell.addEventListener("click", () => {
+
+        if (mode === "cpu" && current === "O") return;
+
+        playMove(Number(cell.dataset.i));
+
+    });
+
+});
+
+
+// LOGIN USERNAME DAN PASSWORD
+document.getElementById("loginForm")
+.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    let username =
+        document.getElementById("username").value.trim();
+
+    let password =
+        document.getElementById("password").value;
+
+    if (!username || !password) {
+
+        document.getElementById("loginError").textContent =
+            "Username dan password wajib diisi.";
+
+        return;
+
+    }
+
+    let resultText =
+        pendingResult === "draw"
+        ? "Seri"
+        : "Pemain " + pendingResult + " Menang";
+
+    let history = JSON.parse(
+        localStorage.getItem("ticTacToeHistory") || "[]"
+    );
+
+    history.push({
+
+        username: username,
+
+        result: resultText,
+
+        mode: mode === "pvp"
+            ? "2 Pemain"
+            : "Lawan Komputer",
+
+        date: new Date().toLocaleString("id-ID")
+
+    });
+
+    localStorage.setItem(
+        "ticTacToeHistory",
+        JSON.stringify(history)
+    );
+
+    document.getElementById("savedMessage").textContent =
+        "Selamat datang, " + username + "!";
+
+    document.getElementById("resultDetail").textContent =
+        resultText + " | Mode: " +
+        (mode === "pvp" ? "2 Pemain" : "Lawan Komputer");
+
+    showScreen("resultScreen");
+
+});
+
+
+// KEMBALI KE AWAL
+function backToStart() {
+
+    showScreen("startScreen");
+
+}
+
+
+// MAIN LAGI
+function playAgain() {
+
+    showScreen("startScreen");
+
+}
+
+</script>
+
+</body>
+</html>
